@@ -1,35 +1,56 @@
-# Aerostructural optimization comparisons
+# Aerostructural optimization tools
 
-Compare two evaluations of the same design change and measure speedups for individual operations. The command-line tool reads a CSV file and writes a CSV summary to standard output. It uses only the Python standard library.
+Use `compare.py` to check whether a predicted design improvement holds under a reference evaluation, or to compare wall times for the same operation. This repository contains postprocessing code and synthetic examples only. It excludes the coupled solver, model weights, and study data.
 
 ## Quick start
 
-Use Python 3.9 or later. From the repository root, run
+Run the following commands from the repository root with Python 3.9 or later. No packages are required beyond the standard library.
 
 ```sh
 python compare.py objectives examples/objectives.csv
 python compare.py timings examples/timings.csv
-python -m unittest discover -s tests -v
 ```
 
-Both examples are synthetic. This repository contains postprocessing utilities only. It includes no solver, model weights, or experimental data.
+Each command writes CSV to standard output. To save a summary, create a local directory and redirect the output to a separate file.
 
-## Objective comparisons
+```sh
+mkdir local
+python compare.py objectives examples/objectives.csv > local/summary.csv
+```
 
-Use one row per case. Both methods must evaluate the same initial and final designs in the same units. The objective should be positive and minimized.
+Keep working data in `local/`, which Git ignores. Use UTF-8 input with the exact headers shown in the examples. Columns can appear in any order. Labels must be nonempty and measurements must be positive and finite. The tool checks the entire input before printing a summary.
 
-| Input columns | Meaning |
+## Objective changes and savings
+
+Use [objectives.csv](examples/objectives.csv) as a template. Each row pairs two evaluations of the same initial and final designs. Use a minimized objective in the same units for all four measurements.
+
+| Output columns | Definition |
 | --- | --- |
-| `case` | Case label |
-| `predicted_initial`, `predicted_final` | Prediction at each design |
-| `reference_initial`, `reference_final` | Reference evaluation at each design |
+| `case` | Case label from the input |
+| `predicted_change_pct`, `reference_change_pct` | `100 × (final − initial) / initial` using each method's own initial value |
+| `predicted_savings_pct`, `reference_savings_pct` | Negative of the corresponding percentage change |
+| `initial_error`, `final_error` | Prediction minus reference at each design, in objective units |
+| `error_shift` | `final_error − initial_error`, in objective units |
 
-Each method uses its own initial value as the baseline. Percentage change is `100 * (final - initial) / initial`. Savings have the opposite sign. The signed error at each design is the prediction minus the reference. The error shift is the final error minus the initial error, in objective units.
+**A reduction gives negative change and positive savings.** The two evaluations disagree on the direction of improvement in `synthetic_A`.
 
-In `synthetic_A`, the prediction falls from 120 to 108 while the reference rises from 100 to 102. The predicted saving is 10%, the reference saving is −2%, and the error falls from 20 to 6. In `synthetic_B`, the bias is constant. Both methods give the same absolute saving even though their percentages differ.
+| Evaluation | Initial | Final | Change | Savings |
+| --- | ---: | ---: | ---: | ---: |
+| Prediction | 120 | 108 | −10% | +10% |
+| Reference | 100 | 102 | +2% | −2% |
+
+The signed error falls from 20 to 6, giving an error shift of −14 units. Adding that shift to the predicted saving of 12 units gives a reference saving of −2 units. This calculation uses absolute amounts because the percentages have different baselines.
+
+In `synthetic_B`, the error stays at −10 units. Both methods give the same absolute saving of 15 units, even though their percentage savings differ.
 
 ## Timing comparisons
 
-Supply `case`, `operation`, `predicted_seconds`, and `reference_seconds` for each pair of wall times. Match operations and workloads before comparing them. Speedup is `reference_seconds / predicted_seconds`. A value of 8 means the predicted method took one eighth of the reference time. A value of 0.5 means it took twice as long.
+Use [timings.csv](examples/timings.csv) for pairs of wall times measured on the same workload. Each output row preserves `case` and `operation` and reports `speedup = reference_seconds / predicted_seconds`.
 
-Use UTF-8 CSV with the exact column names shown above, nonempty labels, and positive finite measurements. The tool validates the entire input before writing any rows.
+The example evaluation takes 0.4 s versus 3.2 s, giving an 8× speedup. Postprocessing takes 0.5 s versus 0.25 s, giving 0.5×. A value below 1 means the predicted method took longer.
+
+## Tests
+
+```sh
+python -m unittest discover -s tests -v
+```

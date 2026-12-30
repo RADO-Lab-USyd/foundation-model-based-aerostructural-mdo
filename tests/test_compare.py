@@ -3,6 +3,7 @@ import io
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 from compare import compare_objectives, main, speedup, summarize
 
@@ -26,6 +27,13 @@ class MetricTests(unittest.TestCase):
         self.assertEqual(result["error_shift"], 0)
         self.assertNotEqual(result["predicted_change_pct"], result["reference_change_pct"])
 
+    def test_error_shift_in_objective_units(self):
+        pi, pf, ri, rf = 85, 72, 77, 80
+        result = compare_objectives(pi, pf, ri, rf)
+        self.assertEqual((pi - pf) + result["error_shift"], ri - rf)
+        self.assertAlmostEqual(result["predicted_savings_pct"], 100 * (pi - pf) / pi)
+        self.assertAlmostEqual(result["reference_savings_pct"], 100 * (ri - rf) / ri)
+
     def test_speedup_and_slowdown(self):
         self.assertEqual(speedup(1, 5), 5)
         self.assertEqual(speedup(2, 1), 0.5)
@@ -40,6 +48,13 @@ class MetricTests(unittest.TestCase):
 
 
 class CsvTests(unittest.TestCase):
+    def test_reordered_columns_and_quoted_label(self):
+        data = ('reference_seconds,case,predicted_seconds,operation\n'
+                '3.2,"case, A",0.4,evaluation\n')
+        self.assertEqual(summarize(io.StringIO(data), "timings"), [
+            {"case": "case, A", "operation": "evaluation", "speedup": 8.0}
+        ])
+
     def test_example_commands(self):
         for mode, key, expected in (("objectives", "error_shift", -14), ("timings", "speedup", 8)):
             with self.subTest(mode=mode):
@@ -61,6 +76,16 @@ class CsvTests(unittest.TestCase):
         data = "case,operation,predicted_seconds,reference_seconds\na,b,1,2\nc,d,0,2\n"
         with self.assertRaisesRegex(ValueError, "line 3: predicted_seconds"):
             summarize(io.StringIO(data), "timings")
+
+    def test_cli_rejects_late_error_without_partial_output(self):
+        data = "case,operation,predicted_seconds,reference_seconds\na,b,1,2\nc,d,1,NaN\n"
+        output, errors = io.StringIO(), io.StringIO()
+        with patch("builtins.open", return_value=io.StringIO(data)):
+            with redirect_stdout(output), redirect_stderr(errors), self.assertRaises(SystemExit) as failure:
+                main(["timings", "invalid.csv"])
+        self.assertEqual(failure.exception.code, 2)
+        self.assertEqual(output.getvalue(), "")
+        self.assertIn("line 3: reference_seconds", errors.getvalue())
 
     def test_missing_file(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as failure:
