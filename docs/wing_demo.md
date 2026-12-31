@@ -2,8 +2,8 @@
 
 This example checks how forces computed at panel centroids can be distributed
 to nodes while preserving discrete virtual work. All coordinates and pressures
-are invented for this exercise. The example requires only NumPy and reads no
-data files.
+are invented for this exercise. The Python version requires only NumPy.
+The C++17 version uses the standard library. Both run without data files.
 
 Run these commands from the repository root.
 
@@ -71,3 +71,32 @@ then divides the difference by $2h$. The default step is $h=10^{-5}$.
 Moving the trailing edge aft lowers the sampled pressure. The larger area
 more than offsets that decrease. Freezing either term would miss part of
 the total derivative.
+
+## Build the native example
+
+The [standalone C++17 implementation](../cpp/wing_demo.cpp) uses the same
+coordinates, pressure law and displacement as the Python demo. The triangle
+loop averages nodal displacements and adds one third of each panel force
+to each incident node. This implements the actions of $B$ and $B^T$
+without forming a dense matrix.
+
+From the repository root on Linux or macOS, use GCC or Clang.
+
+```sh
+mkdir -p local
+c++ -std=c++17 -O2 -Wall -Wextra cpp/wing_demo.cpp -o local/wing_demo
+./local/wing_demo
+```
+
+On Windows, use a Visual Studio Developer PowerShell.
+
+```powershell
+New-Item -ItemType Directory -Force -Path local | Out-Null
+cl.exe /std:c++17 /EHsc /O2 /Fo:local/wing_demo.obj /Fe:local/wing_demo.exe cpp/wing_demo.cpp
+./local/wing_demo.exe
+```
+
+The six vertical forces sum to **874 N**. The program exits with a nonzero
+status if the resultant, discrete work identity or any of the three
+derivative checks fails. This teaching example runs independently of TACS,
+MELD and the production solver.

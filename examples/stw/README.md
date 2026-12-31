@@ -4,6 +4,8 @@ These CSV files transcribe selected rounded values from the manuscript by Gao, T
 
 Run `python study.py` from the repository root. The script reads these files relative to its own location.
 
+Both optimizations use the same **12% margin**. The script computes the KS design bound as `1.00 × (1 − 0.12) = 0.88`. It checks the four optimized sizing responses in Table 8 and all four regional bounds in Table 9. A high-fidelity value above 0.88 can still be below the physical strength limit of 1.00.
+
 | File | Manuscript | What the columns mean |
 | --- | --- | --- |
 | [timings.csv](timings.csv) | Table 2 | Seconds per operation for the model and the HF analysis. Divide the HF time by the model time. |

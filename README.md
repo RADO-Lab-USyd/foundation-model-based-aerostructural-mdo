@@ -12,6 +12,8 @@ How can a model that predicts surface pressure and skin friction supply the load
 
 This companion repository includes a **CPU demonstration**, selected tabulated results and scripts to check the reported comparisons. The production coupled solver, optimization inputs and raw simulation fields remain outside this release. The examples run without a GPU, model weights or a CFD installation.
 
+The two paper cases use a **12% strength margin**. [`study.py`](study.py) derives the regional design bound from that margin and checks the table inputs before reporting results.
+
 ## Quick start
 
 The public examples run on a CPU with **Python 3.10 or newer**. Use the following commands to check the timings, objective changes and constraints in Tables 2, 8 and 9. Both `study.py` and `compare.py` use only the Python standard library.
@@ -33,7 +35,7 @@ python -m unittest discover -s tests -v
 
 The demo checks discrete virtual work and its derivatives. The plot command writes [the constraint comparison](docs/images/limits.png) to `local/limits.png`. Pass a path such as `local/limits.pdf` for a vector figure.
 
-We tested the examples and all 21 checks in a clean Windows environment with Python 3.13.5, NumPy 2.6.0 and Matplotlib 3.11.2.
+With Bash and the dependencies installed, run the table checks, Python wing demo and plot together with [`bash scripts/run_examples.sh`](scripts/run_examples.sh). Set `PYTHON` to select an interpreter. The Python examples were tested on Windows with Python 3.13.5, NumPy 2.6.0 and Matplotlib 3.11.2.
 
 ## How the two mappings work
 
@@ -46,6 +48,8 @@ $$
 $$
 
 Running `wing_demo.py` gives **2.478333333 J** on both sides. It checks the pressure and area-vector contributions to the derivative separately against central differences, then checks their sum.
+
+The [C++17 example](cpp/wing_demo.cpp) performs the same calculation using a triangle loop and prints the loads at all six nodes. It needs only the C++ standard library. See the [build instructions](docs/wing_demo.md#build-the-native-example) for GCC, Clang and MSVC.
 
 ## What happens at the optimized designs?
 
@@ -89,19 +93,28 @@ The full study used two Linux environments. Bash scripts launched the jobs. Pyth
 
 For the timing comparisons, both methods used eight single-threaded MPI processes on an Intel Core i9-14900. The foundation-model runs also used an NVIDIA RTX A6000. The high-fidelity runs used the CPU alone.
 
-<details>
-<summary>Recorded package versions for the two environments</summary>
+### Settings for the 12% margin experiments
 
-| Environment | Packages |
-| --- | --- |
-| CPU solver container | Python 3.11.14, NumPy 1.25.2, SciPy 1.11.2, mpi4py 3.1.6, petsc4py 3.18.5 |
-| Coupling and geometry in the container | OpenMDAO 3.37.0, MPhys 2.0.0, pyGeo 1.17.1, IDWarp 2.6.4 |
-| Solvers and transfer in the container | ADflow 2.13.1, TACS 3.10.1, FUNtoFEM 0.3.10 |
-| GPU model process on the host | Python 3.12.9, PyTorch 2.11.0+cu128 (CUDA 12.8), NumPy 2.5.3, SciPy 1.18.1 |
+Both cases use a regional KS design bound of **0.88** and a physical strength limit of **1.00**. The margin belongs to the optimization problem. It does not change the software dependencies.
 
-These versions come from the reference runs with a 10% strength margin. The final runs used a **12% margin** (KS bound 0.88). Their logs confirm eight MPI processes for both cases and SciPy 1.11.2 for the mission-fuel optimization. They do not record every package version independently.
+| Case | Design variables | Optimizer | MPI ranks | Regional KS bound |
+| --- | --- | --- | ---: | ---: |
+| Structural sizing | 333 sizing variables and angle of attack | SLSQP | 8 | 0.88 |
+| Mission fuel | 100 shape variables with fixed sizing | SLSQP | 8 | 0.88 |
 
-</details>
+The final mission-fuel log records SciPy 1.11.2. The final logs do not list every package version. The [earlier environment inventory](docs/reference_environment.md) documents the CPU container and GPU worker for comparison.
+
+### Linux MPI launcher
+
+[`scripts/run_container.sh`](scripts/run_container.sh) adapts the CPU launcher used in the mission-fuel experiment. It retains the CPU affinity, eight MPI ranks and one thread per rank. A separate host process handled GPU inference. The public wrapper replaces machine-specific paths with environment variables.
+
+Preview the command without MPI, a GPU or any private inputs. The CPU list and driver name below are examples.
+
+```sh
+bash scripts/run_container.sh --dry-run 0-7 driver.py --route FM
+```
+
+To run your own driver inside a configured Linux container, set `BASHRC_MDOLAB` to a trusted environment script and `STW_WORKDIR` to the working directory. Supply an allocated CPU list, your Python entry point and its arguments. The launcher forwards those arguments unchanged. Your driver supplies the case constraints. The public [study script](study.py) checks the reported values against the 12% setting.
 
 ## Resources
 
