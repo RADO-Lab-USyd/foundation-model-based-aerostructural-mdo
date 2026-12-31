@@ -7,3 +7,16 @@ __pycache__/
 /local/
 /data/
 /results/
+
+# Machine-local settings and model artifacts
+.env
+.env.*
+.ipynb_checkpoints/
+.DS_Store
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npz
+*.h5
+*.cgns

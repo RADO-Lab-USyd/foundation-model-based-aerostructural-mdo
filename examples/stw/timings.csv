@@ -1,0 +1,9 @@
+case,operation,predicted_seconds,reference_seconds
+C0,Coupled analysis,3.64,993
+CR,Coupled analysis,3.65,941
+Twist update,Coupled analysis,3.65,974
+Sizing update,Coupled analysis,3.66,976
+C0,Total derivatives,33.10,4481
+CR,Total derivatives,32.69,4369
+Twist update,Total derivatives,32.54,4493
+Sizing update,Total derivatives,32.85,4362

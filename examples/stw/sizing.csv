@@ -1,0 +1,7 @@
+quantity,initial,final,hf_final
+Half-wingbox mass (kg),827.43,672.83,672.83
+Lower-skin KS,0.912,0.880,0.907
+Upper-skin KS,0.958,0.880,0.929
+Spar KS,0.958,0.880,0.901
+Rib KS,0.356,0.430,0.436
+Maximum failure index,1.031,0.965,0.995

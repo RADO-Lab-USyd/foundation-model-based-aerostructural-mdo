@@ -1,0 +1,10 @@
+quantity,limit,predicted,hf
+Angle of attack (°),4.500,4.500,4.761
+Wing loading (kg/m²),600,599.26,604.28
+Tank usage,1.000,0.892,0.932
+Surface measure,1.000,1.000,1.018
+Lower-skin KS,0.880,0.880,0.893
+Upper-skin KS,0.880,0.860,0.887
+Spar KS,0.880,0.854,0.868
+Rib KS,0.880,0.433,0.436
+Maximum failure index,1.000,0.929,0.947
